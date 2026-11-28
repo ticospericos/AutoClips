@@ -1,17 +1,26 @@
 """Persistent creator and campaign registry for AutoClips AI."""
 from __future__ import annotations
 import os, sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 DB_PATH = Path(os.environ.get("AUTOCLIPS_PLATFORM_DB", ROOT / "outputs" / "autoclips_platform.sqlite3"))
 
+@contextmanager
 def _connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(DB_PATH, timeout=15)
     conn.row_factory = sqlite3.Row
-    return conn
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 def initialize():
     with _connect() as conn:
