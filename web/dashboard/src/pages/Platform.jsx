@@ -71,9 +71,9 @@ export default function Platform(){
    ].map(([k,v])=><div className="card" key={k}><small>{k}</small><strong>{v}</strong></div>)}
   </div>
   <div className="platform-tabs">
-   <button className={tab==='creators'?'btn btn-primary':'btn'} onClick={()=>{setTab('creators');setError('');setNotice('')}}>Creators</button>
-   <button className={tab==='campaigns'?'btn btn-primary':'btn'} onClick={()=>{setTab('campaigns');setError('');setNotice('')}}>Campaigns</button>
-   <button className={tab==='batches'?'btn btn-primary':'btn'} onClick={()=>{setTab('batches');setError('');setNotice('')}}>Batch production</button>
+   <button className={tab==='creators'?'btn btn-primary':'btn'} onClick={()=>{setTab('creators');setEditingCampaignId(null);setError('');setNotice('')}}>Creators</button>
+   <button className={tab==='campaigns'?'btn btn-primary':'btn'} onClick={()=>{setTab('campaigns');setEditingCreatorId(null);setError('');setNotice('')}}>Campaigns</button>
+   <button className={tab==='batches'?'btn btn-primary':'btn'} onClick={()=>{setTab('batches');setEditingCreatorId(null);setEditingCampaignId(null);setError('');setNotice('')}}>Batch production</button>
   </div>
   {error&&<div className="platform-error" role="alert">{error}</div>}
   {notice&&<div className="platform-notice" role="status">{notice}</div>}
