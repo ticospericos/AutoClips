@@ -64,7 +64,7 @@ class BatchCreate(BaseModel):
 async def overview():
     creators=platform_store.list_records("creators")
     campaigns=platform_store.list_records("campaigns")
-    return {"creators_total":len(creators),"creators_authorized":sum(c["permission_status"]=="authorized" for c in creators),"campaigns_total":len(campaigns),"campaigns_active":sum(c["status"]=="active" for c in campaigns),"creators":creators,"campaigns":campaigns}
+    return {"creators_total":len(creators),"creators_authorized":sum(c["permission_status"]=="authorized" and bool(c.get("permission_evidence_url")) for c in creators),"campaigns_total":len(campaigns),"campaigns_active":sum(c["status"]=="active" for c in campaigns),"creators":creators,"campaigns":campaigns}
 
 @router.get("/creators")
 async def list_creators(): return {"creators":platform_store.list_records("creators")}
