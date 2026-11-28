@@ -52,7 +52,7 @@ export default function Platform(){
   try{type==='creator'?await deleteCreator(id):await deleteCampaign(id);await refresh()}
   catch(e){setError(e.message)}
  }
- const authorizedCreators=(data.creators||[]).filter(c=>c.permission_status==='authorized')
+ const authorizedCreators=(data.creators||[]).filter(c=>c.permission_status==='authorized'&&Boolean(c.permission_evidence_url))
 
  return <div className="fade-in">
   <div className="page-header"><div><h2>AutoClips AI</h2><p>Creator Manager · Campaign Tracker · Batch Production</p></div></div>
