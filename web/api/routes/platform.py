@@ -59,10 +59,6 @@ class BatchCreate(BaseModel):
             cleaned.append(value)
         return cleaned
 
-@router.on_event("startup")
-async def startup_registry():
-    platform_store.initialize()
-
 @router.get("/overview")
 async def overview():
     creators=platform_store.list_records("creators")
