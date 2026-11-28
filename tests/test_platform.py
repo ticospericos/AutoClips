@@ -8,7 +8,7 @@ def test_creator_and_campaign_registry(tmp_path, monkeypatch):
     monkeypatch.setattr(platform_store, 'DB_PATH', tmp_path / 'registry.sqlite3')
     platform_store.initialize()
     with TestClient(app) as client:
-        creator = client.post('/api/platform/creators', json={'name':'Test Streamer','platform':'Twitch','permission_status':'authorized'})
+        creator = client.post('/api/platform/creators', json={'name':'Test Streamer','platform':'Twitch','permission_status':'authorized','permission_evidence_url':'https://example.com/permission.pdf'})
         assert creator.status_code == 201
         assert creator.json()['name'] == 'Test Streamer'
         campaign = client.post('/api/platform/campaigns', json={'name':'Test CPM','creator':'Test Streamer','rate':1.5,'budget':400,'status':'active'})
