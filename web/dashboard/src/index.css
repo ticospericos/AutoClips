@@ -757,3 +757,10 @@ html, body {
 .platform-status{font-size:10px;text-transform:uppercase;border-radius:20px;padding:5px 8px;background:var(--accent-dim);color:var(--accent-hover);white-space:nowrap}
 .platform-error{padding:12px;margin:12px 0;border-radius:var(--radius-md);background:var(--error-dim);color:var(--error)}
 @media(max-width:640px){.platform-form{grid-template-columns:1fr}.platform-wide{grid-column:auto}.platform-record{flex-direction:column}.platform-record-actions{width:100%;justify-content:space-between}}
+
+.platform-notice{padding:12px;margin:12px 0;border-radius:var(--radius-md);background:var(--success-dim);color:var(--success)}
+.platform-batch-jobs{display:grid;gap:6px;margin-top:12px}
+.platform-batch-jobs>div{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:7px 9px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:11px}
+.platform-batch-jobs span{flex:1;min-width:160px;overflow-wrap:anywhere;color:var(--text-secondary)}
+.platform-batch-jobs strong{text-transform:uppercase;font-size:10px}
+.platform-batch-jobs small{color:var(--text-tertiary)}
