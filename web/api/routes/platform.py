@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 import uuid
 from urllib.parse import urlsplit
-from typing import Optional
+from typing import Optional, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
@@ -20,7 +20,8 @@ class CreatorCreate(BaseModel):
     handle:str=Field(default="",max_length=200)
     platform:str=Field(default="YouTube",max_length=80)
     source_url:str=Field(default="",max_length=2000)
-    permission_status:str=Field(default="pending",max_length=40)
+    permission_status:Literal["pending","authorized","restricted"]="pending"
+    permission_evidence_url:str=Field(default="",max_length=2000)
     notes:str=Field(default="",max_length=2000)
 
 class CampaignCreate(BaseModel):
@@ -98,6 +99,8 @@ async def create_batch(payload:BatchCreate):
         raise HTTPException(status_code=404,detail="Creator not found")
     if creator.get("permission_status")!="authorized":
         raise HTTPException(status_code=403,detail="Production blocked: explicit clipping permission must be recorded as authorized first.")
+    if not creator.get("permission_evidence_url","").strip():
+        raise HTTPException(status_code=403,detail="Production blocked: add a permission evidence URL before queueing this creator.")
 
     readiness=await asyncio.to_thread(get_readiness)
     if not readiness.get("ready"):
