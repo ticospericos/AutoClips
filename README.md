@@ -83,7 +83,7 @@ Open a new Google Colab notebook, set the Runtime to **T4 GPU**, and create the 
 **Cell 1: Setup & Clone**
 ```python
 !rm -rf ./* ./.*
-!git clone https://github.com/your-username/opensource-clipping.git .
+!git clone https://github.com/ticospericos/AutoClips.git .
 !pip install -r requirements.txt
 ```
 
@@ -136,7 +136,7 @@ Both also offer **Gemini or vLLM**. Before installing dependencies, set `AI_PROV
 
 The **Clipping Studio** is a browser-based dashboard hosted for free on **GitHub Pages** that connects to a Kaggle/Colab notebook as its backend — giving you a full GUI to control the AI clipping pipeline without any local setup.
 
-**🔗 Open Studio:** [naufalrizqullah.github.io/opensource-clipping/studio/](https://naufalrizqullah.github.io/opensource-clipping/studio/)
+**🔗 Open Studio:** [ticospericos.github.io/AutoClips/](https://ticospericos.github.io/AutoClips/)
 
 **Interface language:** Studio opens in **English (EN)** by default. Select **ID · Bahasa Indonesia** from **Language** in the sidebar (open the menu on mobile) to switch instantly. Your choice is remembered across Studio pages and browser reloads, without clearing form inputs. This changes the interface language; generated video content and backend logs keep their original language. See the [Studio translation guide](docs/STUDIO_I18N.md) for contributor details.
 
@@ -162,9 +162,9 @@ The **Clipping Studio** is a browser-based dashboard hosted for free on **GitHub
 
 1. **Start the backend** — Open the latest [`notebooks/kaggle-studio-server.ipynb`](notebooks/kaggle-studio-server.ipynb) in Kaggle (or Colab), enable Internet and a GPU, add your API keys to Secrets, and run the cells in order. **Prepare Python 3.12** supports a Python 3.13 notebook kernel by preparing a separate interpreter; the kernel stays unchanged. The notebook uses temporary storage for installed environments. Select the CPU Torch profile to further reduce Studio's disk usage. Keep `START_LOCAL_VLLM=False` for Gemini/NVIDIA, or enable it to prepare Gemma 4 Q4 in a separate server environment and run its short evaluation. The **Public URL** appears only after the backend passes readiness checks. See the [setup and troubleshooting guide](docs/KAGGLE_STUDIO.md).
 
-2. **Open the Studio** — Visit [the Studio page](https://naufalrizqullah.github.io/opensource-clipping/studio/) in your browser.
+2. **Open the Studio** — Visit [AutoClips AI](https://ticospericos.github.io/AutoClips/) in your browser. On first setup, enable GitHub Pages in repository Settings → Pages → Build and deployment → Source: GitHub Actions.
 
-3. **Connect** — Click the **Connect** button in the sidebar, paste the tunnel URL, and click **Test & Connect**.
+3. **Connect** — Open **Settings → Connect to clipping backend**, paste the HTTPS Public URL from the Kaggle/Colab notebook, and click **Save & Test Connection**. The URL is stored in this browser.
 
 4. **Create a job** — Go to **New Job**, enter a YouTube URL, configure your clip settings, and hit **Start Clipping**. Monitor progress in real-time from the Dashboard.
 
@@ -178,8 +178,8 @@ Base dependencies remain in `requirements.txt` at the repository root. Specializ
 
 ```bash
 # 1. Clone the repo
-git clone https://github.com/your-username/opensource-clipping.git
-cd opensource-clipping
+git clone https://github.com/ticospericos/AutoClips.git
+cd AutoClips
 
 # 2. Install dependencies (pick one)
 pip install -r requirements.txt          # pip / Colab
