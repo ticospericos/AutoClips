@@ -12,7 +12,7 @@ The regular Studio notebook supports Gemini/NVIDIA and an optional **vLLM + Gemm
 4. Supply secrets through Kaggle Secrets, Colab userdata, or the environment. `NGROK_AUTHTOKEN` is needed for the tunnel; Google or NVIDIA credentials depend on the selected AI provider. The notebook passes them through the process environment, without writing a `.env` file or printing their values. Existing `.env` files are ignored by this managed server.
 5. Configure the optional vLLM section as described below. With `START_LOCAL_VLLM=False`, its setup/start/eval operations are skipped; no LLM server or model is installed by that section.
 6. Run the backend server cell and keep it running. It launches Uvicorn in a **fresh Python subprocess** using `STUDIO_PYTHON`, checks `/api/ready`, and only then opens the tunnel and prints **BACKEND SERVER READY** with its Public URL.
-7. In [Studio](https://ticospericos.github.io/AutoClips/), choose **Connect**, paste the URL, and select **Test & Connect**. Pages refresh after a successful connection. A failed attempt preserves the previously saved URL.
+7. Open [AutoClips AI](https://ticospericos.github.io/AutoClips/). In **Settings → Connect to clipping backend**, paste the HTTPS Public URL, then select **Save & Test Connection**. The URL is stored in that browser and can be updated after each notebook restart. A failed attempt preserves the previously saved URL.
 
 ### Disk space for video jobs
 
@@ -167,3 +167,10 @@ Gemini regression tests also use the real SDK with a local mock HTTP transport, 
 Face detector regression tests cover CLI/Studio model selection with a stale full-range cache, first-inference validation, failure cleanup without caching a broken graph, detector reuse, and speaker-estimation image types. Native CPU validation with MediaPipe 0.10.21 reproduced the full-range assertion and successfully ran repeated inference with the pinned short-range model; this is separate from the lightweight mocked test suite.
 
 These tests do not replace a Kaggle GPU smoke test: start the notebook, verify the ready banner, connect Studio, run a short video, inspect/download a clip, and exercise cancel/reuse. Validate each selected AI provider and optional diarization model with your own credentials in that runtime.
+
+
+## AutoClips fork dashboard deployment
+
+The fork's React dashboard is published from `web/dashboard` by `.github/workflows/deploy-pages.yml`. Before the first deploy, open the repository's **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. A push to `main` that changes the dashboard or Pages workflow triggers a deployment. The site URL for this repository is https://ticospericos.github.io/AutoClips/.
+
+The dashboard is static; video processing still runs in the Kaggle/Colab backend. Its backend URL is saved in the browser's local storage. When a new notebook session prints a different Public URL, replace it in **Settings → Connect to clipping backend**. The backend CORS configuration allows the fork's GitHub Pages origin.
