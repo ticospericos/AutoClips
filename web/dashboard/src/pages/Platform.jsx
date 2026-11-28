@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createCreator, createCampaign, deleteCreator, deleteCampaign, fetchPlatformOverview, fetchPlatformBatches, createBatch } from '../api'
 
-const blankCreator={name:'',handle:'',platform:'YouTube',source_url:'',permission_status:'pending',notes:''}
+const blankCreator={name:'',handle:'',platform:'YouTube',source_url:'',permission_status:'pending',permission_evidence_url:'',notes:''}
 const blankCampaign={name:'',creator:'',platform:'YouTube',payout_type:'CPM',rate:0,currency:'USD',budget:'',max_per_clip:'',status:'research',brief_url:'',notes:''}
 const blankBatch={creator_id:'',source:'youtube',clips:7,urls:''}
 
@@ -81,6 +81,7 @@ export default function Platform(){
      <label className="platform-field">Platform<select value={creator.platform} onChange={e=>setCreator({...creator,platform:e.target.value})}>{['YouTube','Twitch','TikTok','Instagram','Podcast'].map(x=><option key={x}>{x}</option>)}</select></label>
      {field('Source URL',creator.source_url,v=>setCreator({...creator,source_url:v}),{type:'url',placeholder:'https://…'})}
      <label className="platform-field">Clipping permission<select value={creator.permission_status} onChange={e=>setCreator({...creator,permission_status:e.target.value})}><option value="pending">Pending</option><option value="authorized">Authorized</option><option value="restricted">Restricted</option></select></label>
+     {field('Permission evidence URL',creator.permission_evidence_url,v=>setCreator({...creator,permission_evidence_url:v}),{type:'url',placeholder:'Link to signed agreement or written permission'})}
      <label className="platform-field platform-wide">Notes<textarea value={creator.notes} onChange={e=>setCreator({...creator,notes:e.target.value})} rows="2"/></label>
     </>:<>
      {field('Campaign name',campaign.name,v=>setCampaign({...campaign,name:v}),{required:true})}
@@ -123,7 +124,7 @@ export default function Platform(){
   </section>}
 
   {tab==='creators'&&<section className="platform-list">
-   {(data.creators||[]).map(item=><article className="card platform-record" key={item.id}><div><h3>{item.name}</h3><p>{item.handle} · {item.platform}</p><small>{item.source_url}</small>{item.notes&&<p>{item.notes}</p>}</div><div className="platform-record-actions"><span className="platform-status">{item.permission_status}</span><button className="btn" onClick={()=>remove('creator',item.id)}>Delete</button></div></article>)}
+   {(data.creators||[]).map(item=><article className="card platform-record" key={item.id}><div><h3>{item.name}</h3><p>{item.handle} · {item.platform}</p><small>{item.source_url}</small>{item.permission_evidence_url&&<p><a href={item.permission_evidence_url} target="_blank" rel="noreferrer">Permission evidence</a></p>}{item.notes&&<p>{item.notes}</p>}</div><div className="platform-record-actions"><span className="platform-status">{item.permission_status}</span><button className="btn" onClick={()=>remove('creator',item.id)}>Delete</button></div></article>)}
    {!data.creators?.length&&<div className="empty-state">No creators registered yet.</div>}
   </section>}
 
