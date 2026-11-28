@@ -1,6 +1,8 @@
 from fastapi.testclient import TestClient
 from web.api.app import app
 from web.api import platform_store
+from web.api.routes import platform as platform_routes
+
 
 def test_creator_and_campaign_registry(tmp_path, monkeypatch):
     monkeypatch.setattr(platform_store, 'DB_PATH', tmp_path / 'registry.sqlite3')
@@ -18,9 +20,53 @@ def test_creator_and_campaign_registry(tmp_path, monkeypatch):
         assert client.delete(f"/api/platform/campaigns/{campaign.json()['id']}").status_code == 200
         assert client.delete(f"/api/platform/creators/{creator.json()['id']}").status_code == 200
 
+
 def test_registry_rejects_invalid_campaign_values(tmp_path, monkeypatch):
     monkeypatch.setattr(platform_store, 'DB_PATH', tmp_path / 'registry.sqlite3')
     platform_store.initialize()
     with TestClient(app) as client:
         response = client.post('/api/platform/campaigns', json={'name':'Invalid','rate':-1})
         assert response.status_code == 422
+
+
+def test_batch_production_requires_recorded_permission(tmp_path, monkeypatch):
+    monkeypatch.setattr(platform_store, 'DB_PATH', tmp_path / 'registry.sqlite3')
+    platform_store.initialize()
+    creator = platform_store.create_record('creators', {'name':'Pending Creator','permission_status':'pending'})
+    with TestClient(app) as client:
+        response = client.post('/api/platform/batches', json={
+            'creator_id': creator['id'],
+            'urls': ['https://www.youtube.com/watch?v=example'],
+        })
+    assert response.status_code == 403
+    assert 'permission' in response.json()['detail'].lower()
+
+
+def test_batch_production_queues_multiple_sources_for_authorized_creator(tmp_path, monkeypatch):
+    monkeypatch.setattr(platform_store, 'DB_PATH', tmp_path / 'registry.sqlite3')
+    platform_store.initialize()
+    creator = platform_store.create_record('creators', {'name':'Authorized Creator','permission_status':'authorized'})
+    monkeypatch.setattr(platform_routes, 'get_readiness', lambda: {'ready': True})
+    queued = []
+    monkeypatch.setattr(platform_routes.store, 'create_job', lambda **kwargs: f"job-{len(queued)+1}")
+
+    async def fake_submit(job_id, payload):
+        queued.append((job_id, payload))
+
+    monkeypatch.setattr(platform_routes.worker, 'submit_job', fake_submit)
+    with TestClient(app) as client:
+        response = client.post('/api/platform/batches', json={
+            'creator_id': creator['id'],
+            'source': 'youtube',
+            'clips': 5,
+            'urls': [
+                'https://www.youtube.com/watch?v=first',
+                'https://www.youtube.com/watch?v=second',
+            ],
+        })
+    assert response.status_code == 202
+    body = response.json()
+    assert body['total'] == 2
+    assert len(queued) == 2
+    assert all(item[1]['creator_id'] == creator['id'] for item in queued)
+    assert all(item[1]['batch_id'] == body['batch_id'] for item in queued)
