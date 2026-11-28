@@ -83,3 +83,28 @@ def delete_record(table: str, record_id: int) -> bool:
     with _connect() as conn:
         cur=conn.execute(f"DELETE FROM {table} WHERE id=?",(record_id,))
         return cur.rowcount>0
+
+def update_record(table: str, record_id: int, data: dict[str, Any]) -> dict[str, Any] | None:
+    if table not in {"creators","campaigns"}: raise ValueError("Unsupported registry")
+    fields=CREATOR_FIELDS if table=="creators" else CAMPAIGN_FIELDS
+    values={k:v for k,v in data.items() if k in fields}
+    if not values: raise ValueError("At least one field is required")
+    if "name" in values:
+        values["name"]=str(values["name"]).strip()[:160]
+        if not values["name"]: raise ValueError("Name is required")
+    for key in ("handle","creator","platform","source_url","permission_status","permission_evidence_url","payout_type","currency","status","brief_url","notes"):
+        if key in values: values[key]=str(values[key] or "").strip()[:2000]
+    if table=="campaigns":
+        for key in ("rate","budget","max_per_clip"):
+            if key in values and values[key] is not None:
+                values[key]=float(values[key])
+                if values[key]<0: raise ValueError(f"{key} cannot be negative")
+    assignments=", ".join(f"{key}=?" for key in values)
+    with _connect() as conn:
+        cur=conn.execute(
+            f"UPDATE {table} SET {assignments}, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+            [*values.values(),record_id],
+        )
+        if not cur.rowcount: return None
+        row=conn.execute(f"SELECT * FROM {table} WHERE id=?",(record_id,)).fetchone()
+        return dict(row)
