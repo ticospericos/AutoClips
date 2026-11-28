@@ -101,7 +101,7 @@ async def add_creator(payload:CreatorCreate):
 async def update_creator(creator_id:int,payload:CreatorUpdate):
     existing=platform_store.get_record("creators",creator_id)
     if existing is None: raise HTTPException(status_code=404,detail="Creator not found")
-    updates=payload.model_dump(exclude_unset=True)
+    updates=payload.model_dump(exclude_unset=True,exclude_none=True)
     merged={**existing,**updates}
     if merged.get("permission_status")=="authorized" and not str(merged.get("permission_evidence_url") or "").strip():
         raise HTTPException(status_code=400,detail="An evidence URL is required before authorizing this creator.")
