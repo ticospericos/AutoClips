@@ -20,7 +20,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from scripts.studio_logging import configure_logging, log_event
 
 from .routes import jobs, files, settings, platform
-from . import worker
+from . import worker, platform_store
 from .logging_middleware import RequestLoggingMiddleware
 
 
@@ -32,6 +32,9 @@ async def lifespan(app: FastAPI):
     print("🚀 OpenSource Clipping Studio — Backend starting...")
     if log_path is not None:
         print(f"Studio diagnostic log: {log_path}", flush=True)
+    # The app has a custom lifespan, so initialize platform storage here rather
+    # than relying on deprecated router startup hooks.
+    await asyncio.to_thread(platform_store.initialize)
     log_event("api.startup.completed", component="api", stage="startup")
     try:
         yield
@@ -100,6 +103,6 @@ async def shutdown_server():
     async def _shutdown():
         await asyncio.sleep(0.5)
         os.kill(os.getpid(), signal.SIGINT)
-    
+
     asyncio.create_task(_shutdown())
     return {"status": "shutting down", "message": "Server is stopping..."}
