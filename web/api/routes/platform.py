@@ -24,6 +24,15 @@ class CreatorCreate(BaseModel):
     permission_evidence_url:str=Field(default="",max_length=2000)
     notes:str=Field(default="",max_length=2000)
 
+class CreatorUpdate(BaseModel):
+    name:Optional[str]=Field(default=None,min_length=1,max_length=160)
+    handle:Optional[str]=Field(default=None,max_length=200)
+    platform:Optional[str]=Field(default=None,max_length=80)
+    source_url:Optional[str]=Field(default=None,max_length=2000)
+    permission_status:Optional[Literal["pending","authorized","restricted"]]=None
+    permission_evidence_url:Optional[str]=Field(default=None,max_length=2000)
+    notes:Optional[str]=Field(default=None,max_length=2000)
+
 class CampaignCreate(BaseModel):
     name:str=Field(min_length=1,max_length=160)
     creator:str=Field(default="",max_length=160)
@@ -36,6 +45,19 @@ class CampaignCreate(BaseModel):
     status:str=Field(default="research",max_length=40)
     brief_url:str=Field(default="",max_length=2000)
     notes:str=Field(default="",max_length=2000)
+
+class CampaignUpdate(BaseModel):
+    name:Optional[str]=Field(default=None,min_length=1,max_length=160)
+    creator:Optional[str]=Field(default=None,max_length=160)
+    platform:Optional[str]=Field(default=None,max_length=80)
+    payout_type:Optional[str]=Field(default=None,max_length=40)
+    rate:Optional[float]=Field(default=None,ge=0)
+    currency:Optional[str]=Field(default=None,max_length=8)
+    budget:Optional[float]=Field(default=None,ge=0)
+    max_per_clip:Optional[float]=Field(default=None,ge=0)
+    status:Optional[str]=Field(default=None,max_length=40)
+    brief_url:Optional[str]=Field(default=None,max_length=2000)
+    notes:Optional[str]=Field(default=None,max_length=2000)
 
 class BatchCreate(BaseModel):
     creator_id:int=Field(gt=0)
@@ -75,6 +97,17 @@ async def add_creator(payload:CreatorCreate):
     try: return platform_store.create_record("creators",payload.model_dump())
     except ValueError as exc: raise HTTPException(status_code=400,detail=str(exc)) from exc
 
+@router.put("/creators/{creator_id}")
+async def update_creator(creator_id:int,payload:CreatorUpdate):
+    existing=platform_store.get_record("creators",creator_id)
+    if existing is None: raise HTTPException(status_code=404,detail="Creator not found")
+    updates=payload.model_dump(exclude_unset=True)
+    merged={**existing,**updates}
+    if merged.get("permission_status")=="authorized" and not str(merged.get("permission_evidence_url") or "").strip():
+        raise HTTPException(status_code=400,detail="An evidence URL is required before authorizing this creator.")
+    try: return platform_store.update_record("creators",creator_id,updates)
+    except ValueError as exc: raise HTTPException(status_code=400,detail=str(exc)) from exc
+
 @router.delete("/creators/{creator_id}")
 async def remove_creator(creator_id:int):
     if not platform_store.delete_record("creators",creator_id): raise HTTPException(status_code=404,detail="Creator not found")
@@ -86,6 +119,13 @@ async def list_campaigns(): return {"campaigns":platform_store.list_records("cam
 @router.post("/campaigns",status_code=201)
 async def add_campaign(payload:CampaignCreate):
     try: return platform_store.create_record("campaigns",payload.model_dump())
+    except ValueError as exc: raise HTTPException(status_code=400,detail=str(exc)) from exc
+
+@router.put("/campaigns/{campaign_id}")
+async def update_campaign(campaign_id:int,payload:CampaignUpdate):
+    if platform_store.get_record("campaigns",campaign_id) is None:
+        raise HTTPException(status_code=404,detail="Campaign not found")
+    try: return platform_store.update_record("campaigns",campaign_id,payload.model_dump(exclude_unset=True))
     except ValueError as exc: raise HTTPException(status_code=400,detail=str(exc)) from exc
 
 @router.delete("/campaigns/{campaign_id}")
