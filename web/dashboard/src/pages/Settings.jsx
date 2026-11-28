@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { changeYoutubeCookies, fetchSettings, updateSettings } from '../api'
+import { changeYoutubeCookies, fetchSettings, updateSettings, getBackendUrl, setBackendUrl, fetchHealth, fetchReady } from '../api'
 
 const PasswordInput = ({ value, onChange, placeholder, isSet }) => {
   const [show, setShow] = useState(false)
@@ -93,6 +93,9 @@ function Settings() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
+  const [backendUrl, setBackendUrlState] = useState(() => getBackendUrl())
+  const [backendTesting, setBackendTesting] = useState(false)
+  const [backendStatus, setBackendStatus] = useState(null)
 
   // Form fields
   const [googleKey, setGoogleKey] = useState('')
@@ -106,6 +109,46 @@ function Settings() {
       .then(data => { setSettings(data); setDefaultAiProvider(data.default_ai_provider || 'gemini'); setLoading(false) })
       .catch(() => setLoading(false))
   }, [])
+
+  const handleConnectBackend = async () => {
+    if (!backendUrl.trim()) {
+      setBackendStatus({ ok: false, message: 'Paste the public HTTPS URL printed by the Kaggle/Colab notebook.' })
+      return
+    }
+    setBackendTesting(true)
+    setBackendStatus({ ok: null, message: 'Saving URL and testing backend…' })
+    try {
+      const normalized = setBackendUrl(backendUrl)
+      setBackendUrlState(normalized)
+      const health = await fetchHealth()
+      let readiness = null
+      try {
+        readiness = await fetchReady()
+      } catch (error) {
+        readiness = { ready: false, message: error.message }
+      }
+      const data = await fetchSettings()
+      setSettings(data)
+      setDefaultAiProvider(data.default_ai_provider || 'gemini')
+      setBackendStatus({
+        ok: true,
+        ready: Boolean(readiness?.ready),
+        message: readiness?.ready ? 'Backend connected and renderer ready.' : 'Backend connected. Renderer is not ready yet; check the backend readiness panel.',
+        health,
+      })
+    } catch (error) {
+      setBackendStatus({ ok: false, message: error.message })
+    } finally {
+      setBackendTesting(false)
+    }
+  }
+
+  const handleClearBackend = () => {
+    setBackendUrl('')
+    setBackendUrlState('')
+    setBackendStatus(null)
+    window.localStorage.removeItem('autoclips_backend_url')
+  }
 
   const handleSave = async (e) => {
     e.preventDefault()
@@ -149,6 +192,23 @@ function Settings() {
           <p>Konfigurasi API keys dan default settings</p>
         </div>
       </div>
+
+      <section className="settings-section backend-connection">
+        <h3>Connect to clipping backend</h3>
+        <p className="form-hint">Paste the HTTPS Public URL shown by the Kaggle/Colab notebook after it says BACKEND SERVER READY. This URL can change when the notebook restarts.</p>
+        <div className="form-group">
+          <label className="form-label" htmlFor="backend-url">Backend public URL</label>
+          <input id="backend-url" className="form-input" type="url" value={backendUrl} onChange={e => setBackendUrlState(e.target.value)} placeholder="https://your-tunnel.ngrok-free.app" autoCapitalize="none" autoCorrect="off" />
+        </div>
+        <div className="backend-actions">
+          <button type="button" className="btn btn-primary" onClick={handleConnectBackend} disabled={backendTesting}>
+            {backendTesting ? 'Testing…' : 'Save & Test Connection'}
+          </button>
+          {backendUrl && <button type="button" className="btn" onClick={handleClearBackend} disabled={backendTesting}>Clear URL</button>}
+        </div>
+        {backendStatus && <p className={backendStatus.ok ? 'backend-connected' : 'platform-error'} role="status">{backendStatus.message}</p>}
+        <p className="form-hint">The URL is saved only in this browser. Do not paste API keys or private credentials here.</p>
+      </section>
 
       <form onSubmit={handleSave}>
         <div className="settings-grid">
