@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { createCreator, createCampaign, deleteCreator, deleteCampaign, fetchPlatformOverview, fetchPlatformBatches, createBatch } from '../api'
+import { createCreator, updateCreator, createCampaign, updateCampaign, deleteCreator, deleteCampaign, fetchPlatformOverview, fetchPlatformBatches, createBatch } from '../api'
 
 const blankCreator={name:'',handle:'',platform:'YouTube',source_url:'',permission_status:'pending',permission_evidence_url:'',notes:''}
 const blankCampaign={name:'',creator:'',platform:'YouTube',payout_type:'CPM',rate:0,currency:'USD',budget:'',max_per_clip:'',status:'research',brief_url:'',notes:''}
@@ -11,6 +11,8 @@ export default function Platform(){
  const [batches,setBatches]=useState([])
  const [creator,setCreator]=useState(blankCreator)
  const [campaign,setCampaign]=useState(blankCampaign)
+ const [editingCreatorId,setEditingCreatorId]=useState(null)
+ const [editingCampaignId,setEditingCampaignId]=useState(null)
  const [batch,setBatch]=useState(blankBatch)
  const [error,setError]=useState('')
  const [notice,setNotice]=useState('')
@@ -30,10 +32,12 @@ export default function Platform(){
   e.preventDefault();setBusy(true);setError('');setNotice('')
   try{
    if(tab==='creators'){
-    await createCreator(creator);setCreator(blankCreator);setNotice('Creator saved.')
+    if(editingCreatorId!==null){await updateCreator(editingCreatorId,creator);setNotice('Creator updated.')}else{await createCreator(creator);setNotice('Creator saved.')}
+    setCreator(blankCreator);setEditingCreatorId(null)
    }else if(tab==='campaigns'){
-    await createCampaign({...campaign,rate:Number(campaign.rate),budget:campaign.budget===''?null:Number(campaign.budget),max_per_clip:campaign.max_per_clip===''?null:Number(campaign.max_per_clip)})
-    setCampaign(blankCampaign);setNotice('Campaign saved.')
+    const payload={...campaign,rate:Number(campaign.rate),budget:campaign.budget===''?null:Number(campaign.budget),max_per_clip:campaign.max_per_clip===''?null:Number(campaign.max_per_clip)}
+    if(editingCampaignId!==null){await updateCampaign(editingCampaignId,payload);setNotice('Campaign updated.')}else{await createCampaign(payload);setNotice('Campaign saved.')}
+    setCampaign(blankCampaign);setEditingCampaignId(null)
    }else{
     const urls=batch.urls.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
     if(!batch.creator_id)throw new Error('Select an authorized creator first.')
@@ -75,7 +79,7 @@ export default function Platform(){
   {notice&&<div className="platform-notice" role="status">{notice}</div>}
 
   {tab!=='batches'&&<section className="card platform-form-card">
-   <h3>{tab==='creators'?'Register creator':'Register campaign'}</h3>
+   <h3>{tab==='creators'?(editingCreatorId!==null?'Edit creator':'Register creator'):(editingCampaignId!==null?'Edit campaign':'Register campaign')}</h3>
    <form onSubmit={submit} className="platform-form">
     {tab==='creators'?<>
      {field('Creator name',creator.name,v=>setCreator({...creator,name:v}),{required:true,placeholder:'Streamer / podcast'})}
@@ -97,7 +101,8 @@ export default function Platform(){
      {field('Campaign brief URL',campaign.brief_url,v=>setCampaign({...campaign,brief_url:v}),{type:'url'})}
      <label className="platform-field platform-wide">Notes<textarea value={campaign.notes} onChange={e=>setCampaign({...campaign,notes:e.target.value})} rows="2"/></label>
     </>}
-    <button className="btn btn-primary" disabled={busy}>{busy?'Saving…':'Save'}</button>
+    <button className="btn btn-primary" disabled={busy}>{busy?'Saving…':(editingCreatorId!==null||editingCampaignId!==null?'Save changes':'Save')}</button>
+    {(editingCreatorId!==null||editingCampaignId!==null)&&<button type="button" className="btn" onClick={()=>{setCreator(blankCreator);setCampaign(blankCampaign);setEditingCreatorId(null);setEditingCampaignId(null)}}>Cancel edit</button>}
    </form>
   </section>}
 
@@ -132,12 +137,12 @@ export default function Platform(){
   </section>}
 
   {tab==='creators'&&<section className="platform-list">
-   {(data.creators||[]).map(item=><article className="card platform-record" key={item.id}><div><h3>{item.name}</h3><p>{item.handle} · {item.platform}</p><small>{item.source_url}</small>{item.permission_evidence_url&&<p><a href={item.permission_evidence_url} target="_blank" rel="noreferrer">Permission evidence</a></p>}{item.notes&&<p>{item.notes}</p>}</div><div className="platform-record-actions"><span className="platform-status">{item.permission_status}</span><button className="btn" onClick={()=>remove('creator',item.id)}>Delete</button></div></article>)}
+   {(data.creators||[]).map(item=><article className="card platform-record" key={item.id}><div><h3>{item.name}</h3><p>{item.handle} · {item.platform}</p><small>{item.source_url}</small>{item.permission_evidence_url&&<p><a href={item.permission_evidence_url} target="_blank" rel="noreferrer">Permission evidence</a></p>}{item.notes&&<p>{item.notes}</p>}</div><div className="platform-record-actions"><span className="platform-status">{item.permission_status}</span><button className="btn" onClick={()=>{setCreator({name:item.name,handle:item.handle||'',platform:item.platform||'YouTube',source_url:item.source_url||'',permission_status:item.permission_status||'pending',permission_evidence_url:item.permission_evidence_url||'',notes:item.notes||''});setEditingCreatorId(item.id);setTab('creators');setError('');setNotice('')}}>Edit</button><button className="btn" onClick={()=>remove('creator',item.id)}>Delete</button></div></article>)}
    {!data.creators?.length&&<div className="empty-state">No creators registered yet.</div>}
   </section>}
 
   {tab==='campaigns'&&<section className="platform-list">
-   {(data.campaigns||[]).map(item=><article className="card platform-record" key={item.id}><div><h3>{item.name}</h3><p>{item.creator} · {item.platform} · {item.payout_type}</p><small>{item.currency||'USD'} {Number(item.rate||0).toFixed(2)} · Budget: {item.budget??'—'} · Max/clip: {item.max_per_clip??'—'}</small>{item.brief_url&&<p><a href={item.brief_url} target="_blank" rel="noreferrer">Campaign brief</a></p>}{item.notes&&<p>{item.notes}</p>}</div><div className="platform-record-actions"><span className="platform-status">{item.status}</span><button className="btn" onClick={()=>remove('campaign',item.id)}>Delete</button></div></article>)}
+   {(data.campaigns||[]).map(item=><article className="card platform-record" key={item.id}><div><h3>{item.name}</h3><p>{item.creator} · {item.platform} · {item.payout_type}</p><small>{item.currency||'USD'} {Number(item.rate||0).toFixed(2)} · Budget: {item.budget??'—'} · Max/clip: {item.max_per_clip??'—'}</small>{item.brief_url&&<p><a href={item.brief_url} target="_blank" rel="noreferrer">Campaign brief</a></p>}{item.notes&&<p>{item.notes}</p>}</div><div className="platform-record-actions"><span className="platform-status">{item.status}</span><button className="btn" onClick={()=>{setCampaign({name:item.name,creator:item.creator||'',platform:item.platform||'YouTube',payout_type:item.payout_type||'CPM',rate:item.rate||0,currency:item.currency||'USD',budget:item.budget??'',max_per_clip:item.max_per_clip??'',status:item.status||'research',brief_url:item.brief_url||'',notes:item.notes||''});setEditingCampaignId(item.id);setTab('campaigns');setError('');setNotice('')}}>Edit</button><button className="btn" onClick={()=>remove('campaign',item.id)}>Delete</button></div></article>)}
    {!data.campaigns?.length&&<div className="empty-state">No campaigns registered yet.</div>}
   </section>}
 
