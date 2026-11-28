@@ -15,14 +15,15 @@ This branch adds creator/campaign operations and a first batch-production workfl
 - Batch jobs use the existing job store, renderer and worker queue. The current worker intentionally processes one render job at a time.
 
 ## Batch-production behavior
-- Batch creation is blocked unless the selected creator has permission_status set to authorized.
+- Batch creation is blocked unless the selected creator has permission_status set to authorized and a permission evidence URL is recorded.
+- The evidence URL is an audit reference (for example, a signed agreement or written consent); the app does not independently verify the document or the rights it grants.
 - Each batch accepts 1–20 unique HTTP(S) URLs, one supported source platform, and 1–30 requested clips per source.
 - Jobs are queued through the existing pipeline; this is queueing, not parallel rendering.
 - The batch screen reports queued, running, completed and failed jobs, plus the number of clips returned by each completed job.
 - The initial batch form uses the existing job configuration defaults apart from source platform, clip count and 9:16 output ratio.
 
 ## Important operating rules
-- The permission status is a manual internal record, not proof or verification. Only mark authorized after obtaining and retaining a clear permission/license outside this registry.
+- Permission status and evidence links are manual internal records, not legal proof or independent verification. Only mark authorized after obtaining clear permission/license and retaining the original evidence.
 - Campaign records are manual tracking records; this implementation does not scrape Content Rewards, submit clips, or claim to verify campaign availability.
 - Publishing integrations, account OAuth, multi-worker rendering, earnings reconciliation and automated campaign discovery are not included yet.
 - The existing clip job API and worker implementation remain unchanged.
