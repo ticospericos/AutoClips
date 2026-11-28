@@ -18,6 +18,7 @@ This branch adds creator/campaign operations and a first batch-production workfl
 - Batch creation is blocked unless the selected creator has permission_status set to authorized and a permission evidence URL is recorded.
 - The evidence URL is an audit reference (for example, a signed agreement or written consent); the app does not independently verify the document or the rights it grants.
 - Each batch accepts 1–20 unique HTTP(S) URLs, one supported source platform, and 1–30 requested clips per source.
+- A batch can optionally attach an active campaign. If the campaign names a creator, it must match the selected creator.
 - Jobs are queued through the existing pipeline; this is queueing, not parallel rendering.
 - The batch screen reports queued, running, completed and failed jobs, plus the number of clips returned by each completed job.
 - The initial batch form uses the existing job configuration defaults apart from source platform, clip count and 9:16 output ratio.
