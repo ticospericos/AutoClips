@@ -46,6 +46,7 @@ def test_batch_production_queues_multiple_sources_for_authorized_creator(tmp_pat
     monkeypatch.setattr(platform_store, 'DB_PATH', tmp_path / 'registry.sqlite3')
     platform_store.initialize()
     creator = platform_store.create_record('creators', {'name':'Authorized Creator','permission_status':'authorized','permission_evidence_url':'https://example.com/permission.pdf'})
+    campaign = platform_store.create_record('campaigns', {'name':'Active Campaign','creator':'Authorized Creator','status':'active'})
     monkeypatch.setattr(platform_routes, 'get_readiness', lambda: {'ready': True})
     queued = []
     monkeypatch.setattr(platform_routes.store, 'create_job', lambda **kwargs: f"job-{len(queued)+1}")
@@ -58,6 +59,7 @@ def test_batch_production_queues_multiple_sources_for_authorized_creator(tmp_pat
         response = client.post('/api/platform/batches', json={
             'creator_id': creator['id'],
             'source': 'youtube',
+            'campaign_id': campaign['id'],
             'clips': 5,
             'urls': [
                 'https://www.youtube.com/watch?v=first',
@@ -70,6 +72,7 @@ def test_batch_production_queues_multiple_sources_for_authorized_creator(tmp_pat
     assert len(queued) == 2
     assert all(item[1]['creator_id'] == creator['id'] for item in queued)
     assert all(item[1]['batch_id'] == body['batch_id'] for item in queued)
+    assert all(item[1]['campaign_id'] == campaign['id'] for item in queued)
 
 
 def test_batch_production_requires_permission_evidence(tmp_path, monkeypatch):
