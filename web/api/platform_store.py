@@ -29,7 +29,7 @@ def initialize():
           id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
           handle TEXT NOT NULL DEFAULT '', platform TEXT NOT NULL DEFAULT 'YouTube',
           source_url TEXT NOT NULL DEFAULT '', permission_status TEXT NOT NULL DEFAULT 'pending',
-          notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          permission_evidence_url TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
           updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
         CREATE TABLE IF NOT EXISTS campaigns (
           id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
@@ -42,8 +42,11 @@ def initialize():
         CREATE INDEX IF NOT EXISTS idx_creators_name ON creators(name);
         CREATE INDEX IF NOT EXISTS idx_campaigns_status ON campaigns(status);
         """)
+        creator_columns = {row["name"] for row in conn.execute("PRAGMA table_info(creators)")}
+        if "permission_evidence_url" not in creator_columns:
+            conn.execute("ALTER TABLE creators ADD COLUMN permission_evidence_url TEXT NOT NULL DEFAULT ''")
 
-CREATOR_FIELDS={"name","handle","platform","source_url","permission_status","notes"}
+CREATOR_FIELDS={"name","handle","platform","source_url","permission_status","permission_evidence_url","notes"}
 CAMPAIGN_FIELDS={"name","creator","platform","payout_type","rate","currency","budget","max_per_clip","status","brief_url","notes"}
 
 def list_records(table: str) -> list[dict[str, Any]]:
@@ -63,7 +66,7 @@ def create_record(table: str, data: dict[str, Any]) -> dict[str, Any]:
     values={k:v for k,v in data.items() if k in fields}
     if not str(values.get("name","")).strip(): raise ValueError("Name is required")
     values["name"]=str(values["name"]).strip()[:160]
-    for key in ("handle","creator","platform","source_url","permission_status","payout_type","currency","status","brief_url","notes"):
+    for key in ("handle","creator","platform","source_url","permission_status","permission_evidence_url","payout_type","currency","status","brief_url","notes"):
         if key in values: values[key]=str(values[key] or "").strip()[:2000]
     if table=="campaigns":
         for key in ("rate","budget","max_per_clip"):
