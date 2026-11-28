@@ -51,7 +51,14 @@ def list_records(table: str) -> list[dict[str, Any]]:
     with _connect() as conn:
         return [dict(row) for row in conn.execute(f"SELECT * FROM {table} ORDER BY updated_at DESC, id DESC")]
 
+def get_record(table: str, record_id: int) -> dict[str, Any] | None:
+    if table not in {"creators","campaigns"}: raise ValueError("Unsupported registry")
+    with _connect() as conn:
+        row = conn.execute(f"SELECT * FROM {table} WHERE id=?", (record_id,)).fetchone()
+        return dict(row) if row else None
+
 def create_record(table: str, data: dict[str, Any]) -> dict[str, Any]:
+    if table not in {"creators","campaigns"}: raise ValueError("Unsupported registry")
     fields=CREATOR_FIELDS if table=="creators" else CAMPAIGN_FIELDS
     values={k:v for k,v in data.items() if k in fields}
     if not str(values.get("name","")).strip(): raise ValueError("Name is required")
