@@ -764,3 +764,7 @@ html, body {
 .platform-batch-jobs span{flex:1;min-width:160px;overflow-wrap:anywhere;color:var(--text-secondary)}
 .platform-batch-jobs strong{text-transform:uppercase;font-size:10px}
 .platform-batch-jobs small{color:var(--text-tertiary)}
+
+.backend-connection{margin-bottom:18px}
+.backend-actions{display:flex;gap:8px;flex-wrap:wrap}
+.backend-connected{padding:12px;margin:12px 0;border-radius:var(--radius-md);background:var(--success-dim);color:var(--success)}
