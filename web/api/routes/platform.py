@@ -1,9 +1,17 @@
-"""Creator and campaign registry endpoints."""
+"""Creator, campaign and batch-production endpoints for AutoClips AI."""
 from __future__ import annotations
+
+import asyncio
+import uuid
+from urllib.parse import urlsplit
 from typing import Optional
+
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
-from .. import platform_store
+from pydantic import BaseModel, Field, field_validator
+
+from .. import platform_store, store, worker
+from ..models import AspectRatio, JobCreateRequest, SourcePlatform
+from ..readiness import get_readiness
 
 router=APIRouter(prefix="/api/platform",tags=["autoclips-platform"])
 
@@ -27,6 +35,29 @@ class CampaignCreate(BaseModel):
     status:str=Field(default="research",max_length=40)
     brief_url:str=Field(default="",max_length=2000)
     notes:str=Field(default="",max_length=2000)
+
+class BatchCreate(BaseModel):
+    creator_id:int=Field(gt=0)
+    urls:list[str]=Field(min_length=1,max_length=20)
+    source:SourcePlatform=SourcePlatform.YOUTUBE
+    clips:int=Field(default=7,ge=1,le=30)
+    ratio:AspectRatio=AspectRatio.RATIO_9_16
+
+    @field_validator("urls")
+    @classmethod
+    def validate_urls(cls, urls):
+        cleaned=[]
+        seen=set()
+        for raw in urls:
+            value=raw.strip()
+            parsed=urlsplit(value)
+            if not value or parsed.scheme not in {"http","https"} or not parsed.netloc:
+                raise ValueError("Every source must be a valid http or https URL")
+            if value in seen:
+                raise ValueError("Duplicate source URLs are not allowed")
+            seen.add(value)
+            cleaned.append(value)
+        return cleaned
 
 @router.on_event("startup")
 async def startup_registry():
@@ -63,3 +94,75 @@ async def add_campaign(payload:CampaignCreate):
 async def remove_campaign(campaign_id:int):
     if not platform_store.delete_record("campaigns",campaign_id): raise HTTPException(status_code=404,detail="Campaign not found")
     return {"deleted":True}
+
+@router.post("/batches",status_code=202)
+async def create_batch(payload:BatchCreate):
+    creator=platform_store.get_record("creators",payload.creator_id)
+    if creator is None:
+        raise HTTPException(status_code=404,detail="Creator not found")
+    if creator.get("permission_status")!="authorized":
+        raise HTTPException(status_code=403,detail="Production blocked: explicit clipping permission must be recorded as authorized first.")
+
+    readiness=await asyncio.to_thread(get_readiness)
+    if not readiness.get("ready"):
+        raise HTTPException(status_code=503,detail="Clipping renderer is not ready. Check /api/ready before starting production.")
+
+    batch_id=uuid.uuid4().hex[:12]
+    created=[]
+    for url in payload.urls:
+        job_payload=JobCreateRequest(
+            url=url,source=payload.source,clips=payload.clips,ratio=payload.ratio
+        ).model_dump(mode="json")
+        job_payload.update({
+            "batch_id":batch_id,
+            "creator_id":creator["id"],
+            "creator_name":creator["name"],
+        })
+        job_id=store.create_job(url=url,source=payload.source.value,config=job_payload)
+        try:
+            await worker.submit_job(job_id,job_payload)
+        except Exception as exc:
+            store.finish_job(job_id,error=f"Batch dispatch failed: {type(exc).__name__}")
+            raise HTTPException(status_code=500,detail="Batch partially queued. Check the returned job IDs and job history.") from exc
+        created.append({"id":job_id,"url":url,"status":"queued"})
+
+    return {
+        "batch_id":batch_id,
+        "creator_id":creator["id"],
+        "creator_name":creator["name"],
+        "total":len(created),
+        "jobs":created,
+    }
+
+@router.get("/batches")
+async def list_batches():
+    grouped={}
+    for job in store.list_jobs():
+        config=job.get("config") or {}
+        batch_id=config.get("batch_id")
+        if not batch_id:
+            continue
+        batch=grouped.setdefault(batch_id,{
+            "batch_id":batch_id,
+            "creator_id":config.get("creator_id"),
+            "creator_name":config.get("creator_name",""),
+            "created_at":job.get("created_at"),
+            "jobs":[],
+        })
+        batch["jobs"].append({
+            "id":job["id"],
+            "url":job.get("url"),
+            "status":job.get("status","queued"),
+            "clips_created":len(job.get("clips") or []),
+            "error":job.get("error"),
+        })
+    batches=list(grouped.values())
+    for batch in batches:
+        statuses=[item["status"] for item in batch["jobs"]]
+        batch["total"]=len(statuses)
+        batch["completed"]=statuses.count("completed")
+        batch["failed"]=statuses.count("failed")
+        batch["queued"]=statuses.count("queued")
+        batch["running"]=sum(status not in {"queued","completed","failed","cancelled"} for status in statuses)
+    batches.sort(key=lambda item:str(item.get("created_at") or ""),reverse=True)
+    return {"batches":batches}
