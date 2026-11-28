@@ -19,7 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from scripts.studio_logging import configure_logging, log_event
 
-from .routes import jobs, files, settings
+from .routes import jobs, files, settings, platform
 from . import worker
 from .logging_middleware import RequestLoggingMiddleware
 
@@ -78,6 +78,7 @@ app.add_middleware(RequestLoggingMiddleware)
 app.include_router(jobs.router)
 app.include_router(files.router)
 app.include_router(settings.router)
+app.include_router(platform.router)
 
 
 @app.get("/")
