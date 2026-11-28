@@ -94,6 +94,8 @@ async def list_creators(): return {"creators":platform_store.list_records("creat
 
 @router.post("/creators",status_code=201)
 async def add_creator(payload:CreatorCreate):
+    if payload.permission_status=="authorized" and not payload.permission_evidence_url.strip():
+        raise HTTPException(status_code=400,detail="An evidence URL is required before authorizing this creator.")
     try: return platform_store.create_record("creators",payload.model_dump())
     except ValueError as exc: raise HTTPException(status_code=400,detail=str(exc)) from exc
 
