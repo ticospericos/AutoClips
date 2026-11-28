@@ -12,10 +12,11 @@ This branch adds creator/campaign operations and a first batch-production workfl
   - POST /batches to queue up to 20 source URLs for one creator
   - GET /batches to review grouped job progress
 - Dashboard page at /platform for creator records, campaign payout details and batch production.
+- Creator and campaign records can be edited after creation, including moving a creator from pending to authorized once evidence is available.
 - Batch jobs use the existing job store, renderer and worker queue. The current worker intentionally processes one render job at a time.
 
 ## Batch-production behavior
-- Batch creation is blocked unless the selected creator has permission_status set to authorized and a permission evidence URL is recorded.
+- Batch creation is blocked unless the selected creator has permission_status set to authorized and a permission evidence URL is recorded. The API also blocks setting a creator to authorized without that evidence reference.
 - The evidence URL is an audit reference (for example, a signed agreement or written consent); the app does not independently verify the document or the rights it grants.
 - Each batch accepts 1–20 unique HTTP(S) URLs, one supported source platform, and 1–30 requested clips per source.
 - A batch can optionally attach an active campaign. If the campaign names a creator, it must match the selected creator.
