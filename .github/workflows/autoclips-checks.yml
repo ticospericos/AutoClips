@@ -35,3 +35,5 @@ jobs:
         env:
           GITHUB_PAGES: "true"
         run: npm run build
+      - name: Verify Pages route fallback can be generated
+        run: cp dist/index.html dist/404.html
