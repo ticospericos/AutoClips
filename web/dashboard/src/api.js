@@ -99,3 +99,29 @@ export function createSSEConnection(jobId, onMessage) {
 
   return eventSource
 }
+
+// AutoClips AI creator, campaign and batch operations.
+async function platformRequest(path, options = {}) {
+  const res = await fetch(`${API_BASE}/platform${path}`, {
+    ...options,
+    headers: {
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...options.headers,
+    },
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err.detail || 'Platform request failed')
+  }
+  return res.json()
+}
+
+export const fetchPlatformOverview = () => platformRequest('/overview')
+export const createCreator = (data) => platformRequest('/creators', { method: 'POST', body: JSON.stringify(data) })
+export const updateCreator = (id, data) => platformRequest(`/creators/${id}`, { method: 'PUT', body: JSON.stringify(data) })
+export const deleteCreator = (id) => platformRequest(`/creators/${id}`, { method: 'DELETE' })
+export const createCampaign = (data) => platformRequest('/campaigns', { method: 'POST', body: JSON.stringify(data) })
+export const updateCampaign = (id, data) => platformRequest(`/campaigns/${id}`, { method: 'PUT', body: JSON.stringify(data) })
+export const deleteCampaign = (id) => platformRequest(`/campaigns/${id}`, { method: 'DELETE' })
+export const fetchPlatformBatches = () => platformRequest('/batches')
+export const createBatch = (data) => platformRequest('/batches', { method: 'POST', body: JSON.stringify(data) })
