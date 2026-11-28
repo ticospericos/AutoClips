@@ -31,5 +31,7 @@ jobs:
           node-version: "20"
       - name: Install dashboard dependencies
         run: npm install --no-audit --no-fund
-      - name: Build dashboard
+      - name: Build dashboard for GitHub Pages
+        env:
+          GITHUB_PAGES: "true"
         run: npm run build
