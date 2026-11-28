@@ -36,7 +36,7 @@ jobs:
           GITHUB_PAGES: "true"
         run: npm run build
       - name: Add SPA route fallback
-        run: cp dist/index.html dist/404.html
+        run: cp web/dashboard/dist/index.html web/dashboard/dist/404.html
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
