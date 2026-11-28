@@ -39,6 +39,7 @@ class CampaignCreate(BaseModel):
 
 class BatchCreate(BaseModel):
     creator_id:int=Field(gt=0)
+    campaign_id:Optional[int]=Field(default=None,gt=0)
     urls:list[str]=Field(min_length=1,max_length=20)
     source:SourcePlatform=SourcePlatform.YOUTUBE
     clips:int=Field(default=7,ge=1,le=30)
@@ -102,6 +103,16 @@ async def create_batch(payload:BatchCreate):
     if not creator.get("permission_evidence_url","").strip():
         raise HTTPException(status_code=403,detail="Production blocked: add a permission evidence URL before queueing this creator.")
 
+    campaign=None
+    if payload.campaign_id is not None:
+        campaign=platform_store.get_record("campaigns",payload.campaign_id)
+        if campaign is None:
+            raise HTTPException(status_code=404,detail="Campaign not found")
+        if campaign.get("status")!="active":
+            raise HTTPException(status_code=409,detail="Only active campaigns can be attached to a production batch.")
+        if campaign.get("creator","").strip() and campaign["creator"].strip().casefold()!=creator["name"].strip().casefold():
+            raise HTTPException(status_code=409,detail="The selected campaign is registered to a different creator.")
+
     readiness=await asyncio.to_thread(get_readiness)
     if not readiness.get("ready"):
         raise HTTPException(status_code=503,detail="Clipping renderer is not ready. Check /api/ready before starting production.")
@@ -117,6 +128,8 @@ async def create_batch(payload:BatchCreate):
             "creator_id":creator["id"],
             "creator_name":creator["name"],
         })
+        if campaign:
+            job_payload.update({"campaign_id":campaign["id"],"campaign_name":campaign["name"]})
         job_id=store.create_job(url=url,source=payload.source.value,config=job_payload)
         try:
             await worker.submit_job(job_id,job_payload)
@@ -148,6 +161,8 @@ async def list_batches():
             "batch_id":batch_id,
             "creator_id":config.get("creator_id"),
             "creator_name":config.get("creator_name",""),
+            "campaign_id":config.get("campaign_id"),
+            "campaign_name":config.get("campaign_name",""),
             "created_at":job.get("created_at"),
             "jobs":[],
         })
