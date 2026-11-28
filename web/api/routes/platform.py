@@ -123,7 +123,8 @@ async def create_batch(payload:BatchCreate):
             await worker.submit_job(job_id,job_payload)
         except Exception as exc:
             store.finish_job(job_id,error=f"Batch dispatch failed: {type(exc).__name__}")
-            raise HTTPException(status_code=500,detail="Batch partially queued. Check the returned job IDs and job history.") from exc
+            created.append({"id":job_id,"url":url,"status":"failed"})
+            continue
         created.append({"id":job_id,"url":url,"status":"queued"})
 
     return {
@@ -131,6 +132,8 @@ async def create_batch(payload:BatchCreate):
         "creator_id":creator["id"],
         "creator_name":creator["name"],
         "total":len(created),
+        "queued":sum(item["status"]=="queued" for item in created),
+        "failed":sum(item["status"]=="failed" for item in created),
         "jobs":created,
     }
 
