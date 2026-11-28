@@ -43,6 +43,7 @@ async function request(path, options = {}) {
     ...options,
     headers: {
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      'ngrok-skip-browser-warning': 'true',
       ...options.headers,
     },
   })
@@ -61,7 +62,7 @@ export const deleteJob = (jobId) => request(`/jobs/${jobId}`, { method: 'DELETE'
 export async function uploadVideo(file, onProgress) {
   const formData = new FormData()
   formData.append('file', file)
-  const res = await fetch(apiUrl('/upload'), { method: 'POST', body: formData })
+  const res = await fetch(apiUrl('/upload'), { method: 'POST', body: formData, headers: { 'ngrok-skip-browser-warning': 'true' } })
   if (!res.ok) {
     const err = await res.json().catch(() => ({}))
     throw new Error(err.detail || 'Upload failed')
@@ -78,7 +79,7 @@ export async function changeYoutubeCookies(file) {
   const options = file
     ? { method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: file }
     : { method: 'DELETE' }
-  const res = await fetch(apiUrl('/settings/youtube-cookies'), { ...options, redirect: 'error' })
+  const res = await fetch(apiUrl('/settings/youtube-cookies'), { ...options, headers: { 'ngrok-skip-browser-warning': 'true', ...options.headers }, redirect: 'error' })
   if (!res.ok) {
     const error = new Error('YouTube cookies request failed')
     error.status = res.status
