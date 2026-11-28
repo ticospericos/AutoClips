@@ -136,7 +136,7 @@ Both also offer **Gemini or vLLM**. Before installing dependencies, set `AI_PROV
 
 The **Clipping Studio** is a browser-based dashboard hosted for free on **GitHub Pages** that connects to a Kaggle/Colab notebook as its backend — giving you a full GUI to control the AI clipping pipeline without any local setup.
 
-**🔗 Open Studio:** [naufalrizqullah.github.io/opensource-clipping/studio/](https://ticospericos.github.io/AutoClips/)
+**🔗 Open Studio:** [ticospericos.github.io/AutoClips/](https://ticospericos.github.io/AutoClips/)
 
 **Interface language:** Studio opens in **English (EN)** by default. Select **ID · Bahasa Indonesia** from **Language** in the sidebar (open the menu on mobile) to switch instantly. Your choice is remembered across Studio pages and browser reloads, without clearing form inputs. This changes the interface language; generated video content and backend logs keep their original language. See the [Studio translation guide](docs/STUDIO_I18N.md) for contributor details.
 
@@ -179,7 +179,7 @@ Base dependencies remain in `requirements.txt` at the repository root. Specializ
 ```bash
 # 1. Clone the repo
 git clone https://github.com/ticospericos/AutoClips.git
-cd opensource-clipping
+cd AutoClips
 
 # 2. Install dependencies (pick one)
 pip install -r requirements.txt          # pip / Colab
