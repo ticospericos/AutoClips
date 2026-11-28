@@ -3,7 +3,7 @@ import { createCreator, createCampaign, deleteCreator, deleteCampaign, fetchPlat
 
 const blankCreator={name:'',handle:'',platform:'YouTube',source_url:'',permission_status:'pending',permission_evidence_url:'',notes:''}
 const blankCampaign={name:'',creator:'',platform:'YouTube',payout_type:'CPM',rate:0,currency:'USD',budget:'',max_per_clip:'',status:'research',brief_url:'',notes:''}
-const blankBatch={creator_id:'',source:'youtube',clips:7,urls:''}
+const blankBatch={creator_id:'',campaign_id:'',source:'youtube',clips:7,urls:''}
 
 export default function Platform(){
  const [tab,setTab]=useState('creators')
@@ -38,7 +38,7 @@ export default function Platform(){
     const urls=batch.urls.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
     if(!batch.creator_id)throw new Error('Select an authorized creator first.')
     if(!urls.length)throw new Error('Paste at least one source URL.')
-    const result=await createBatch({creator_id:Number(batch.creator_id),source:batch.source,clips:Number(batch.clips),urls})
+    const result=await createBatch({creator_id:Number(batch.creator_id),campaign_id:batch.campaign_id?Number(batch.campaign_id):null,source:batch.source,clips:Number(batch.clips),urls})
     setBatch({...batch,urls:''})
     setNotice(`Batch ${result.batch_id} queued: ${result.total} source video(s).`)
    }
@@ -53,6 +53,8 @@ export default function Platform(){
   catch(e){setError(e.message)}
  }
  const authorizedCreators=(data.creators||[]).filter(c=>c.permission_status==='authorized'&&Boolean(c.permission_evidence_url))
+ const selectedCreator=(data.creators||[]).find(c=>String(c.id)===String(batch.creator_id))
+ const eligibleCampaigns=(data.campaigns||[]).filter(c=>c.status==='active'&&(!c.creator||!selectedCreator||c.creator.trim().toLowerCase()===selectedCreator.name.trim().toLowerCase()))
 
  return <div className="fade-in">
   <div className="page-header"><div><h2>AutoClips AI</h2><p>Creator Manager · Campaign Tracker · Batch Production</p></div></div>
@@ -109,6 +111,12 @@ export default function Platform(){
       {authorizedCreators.map(c=><option key={c.id} value={c.id}>{c.name} · {c.platform}</option>)}
      </select>
     </label>
+    <label className="platform-field platform-wide">Campaign (optional)
+     <select value={batch.campaign_id} onChange={e=>setBatch({...batch,campaign_id:e.target.value})}>
+      <option value="">No campaign attached</option>
+      {eligibleCampaigns.map(c=><option key={c.id} value={c.id}>{c.name} · {c.payout_type} · {c.status}</option>)}
+     </select>
+    </label>
     <label className="platform-field">Source platform
      <select value={batch.source} onChange={e=>setBatch({...batch,source:e.target.value})}>
       <option value="youtube">YouTube</option><option value="tiktok">TikTok</option><option value="instagram">Instagram</option>
@@ -135,7 +143,7 @@ export default function Platform(){
 
   {tab==='batches'&&<section className="platform-list">
    {batches.map(item=><article className="card platform-record" key={item.batch_id}>
-    <div><h3>Batch {item.batch_id}</h3><p>{item.creator_name} · {item.total} source video(s)</p><small>{item.completed} completed · {item.running} running · {item.queued} queued · {item.failed} failed</small>
+    <div><h3>Batch {item.batch_id}</h3><p>{item.creator_name} · {item.campaign_name||'No campaign attached'} · {item.total} source video(s)</p><small>{item.completed} completed · {item.running} running · {item.queued} queued · {item.failed} failed</small>
      <div className="platform-batch-jobs">{item.jobs.map(job=><div key={job.id}><span>{job.url}</span><strong>{job.status}</strong>{job.clips_created>0&&<small>{job.clips_created} clips</small>}</div>)}</div>
     </div>
    </article>)}
