@@ -86,3 +86,28 @@ def test_batch_production_requires_permission_evidence(tmp_path, monkeypatch):
         })
     assert response.status_code == 403
     assert 'evidence' in response.json()['detail'].lower()
+
+
+def test_creator_can_be_authorized_after_evidence_is_added(tmp_path, monkeypatch):
+    monkeypatch.setattr(platform_store, 'DB_PATH', tmp_path / 'registry.sqlite3')
+    platform_store.initialize()
+    creator = platform_store.create_record('creators', {'name':'New Creator','permission_status':'pending'})
+    with TestClient(app) as client:
+        response = client.put(f"/api/platform/creators/{creator['id']}", json={
+            'permission_status':'authorized',
+            'permission_evidence_url':'https://example.com/consent.pdf',
+        })
+        assert response.status_code == 200
+        assert response.json()['permission_status'] == 'authorized'
+        assert response.json()['permission_evidence_url'] == 'https://example.com/consent.pdf'
+        assert client.get('/api/platform/overview').json()['creators_authorized'] == 1
+
+
+def test_creator_cannot_be_authorized_without_evidence(tmp_path, monkeypatch):
+    monkeypatch.setattr(platform_store, 'DB_PATH', tmp_path / 'registry.sqlite3')
+    platform_store.initialize()
+    creator = platform_store.create_record('creators', {'name':'New Creator','permission_status':'pending'})
+    with TestClient(app) as client:
+        response = client.put(f"/api/platform/creators/{creator['id']}", json={'permission_status':'authorized'})
+    assert response.status_code == 400
+    assert 'evidence' in response.json()['detail'].lower()
