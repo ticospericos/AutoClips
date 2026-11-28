@@ -111,7 +111,7 @@ export default function Platform(){
    <p className="form-hint">One URL per line. Jobs run through the existing renderer queue, one at a time. Only creators marked Authorized can enter production.</p>
    <form onSubmit={submit} className="platform-form">
     <label className="platform-field platform-wide">Authorized creator
-     <select required value={batch.creator_id} onChange={e=>setBatch({...batch,creator_id:e.target.value})}>
+     <select required value={batch.creator_id} onChange={e=>setBatch({...batch,creator_id:e.target.value,campaign_id:''})}>
       <option value="">Select creator…</option>
       {authorizedCreators.map(c=><option key={c.id} value={c.id}>{c.name} · {c.platform}</option>)}
      </select>
