@@ -162,9 +162,9 @@ The **Clipping Studio** is a browser-based dashboard hosted for free on **GitHub
 
 1. **Start the backend** — Open the latest [`notebooks/kaggle-studio-server.ipynb`](notebooks/kaggle-studio-server.ipynb) in Kaggle (or Colab), enable Internet and a GPU, add your API keys to Secrets, and run the cells in order. **Prepare Python 3.12** supports a Python 3.13 notebook kernel by preparing a separate interpreter; the kernel stays unchanged. The notebook uses temporary storage for installed environments. Select the CPU Torch profile to further reduce Studio's disk usage. Keep `START_LOCAL_VLLM=False` for Gemini/NVIDIA, or enable it to prepare Gemma 4 Q4 in a separate server environment and run its short evaluation. The **Public URL** appears only after the backend passes readiness checks. See the [setup and troubleshooting guide](docs/KAGGLE_STUDIO.md).
 
-2. **Open the Studio** — Visit [the Studio page](https://ticospericos.github.io/AutoClips/) in your browser.
+2. **Open the Studio** — Visit [AutoClips AI](https://ticospericos.github.io/AutoClips/) in your browser. On first setup, enable GitHub Pages in repository Settings → Pages → Build and deployment → Source: GitHub Actions.
 
-3. **Connect** — Click the **Connect** button in the sidebar, paste the tunnel URL, and click **Test & Connect**.
+3. **Connect** — Open **Settings → Connect to clipping backend**, paste the HTTPS Public URL from the Kaggle/Colab notebook, and click **Save & Test Connection**. The URL is stored in this browser.
 
 4. **Create a job** — Go to **New Job**, enter a YouTube URL, configure your clip settings, and hit **Start Clipping**. Monitor progress in real-time from the Dashboard.
 
